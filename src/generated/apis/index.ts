@@ -6,4 +6,5 @@ export * from './DomainReportsApi.js';
 export * from './DomainSetupApi.js';
 export * from './GuardApi.js';
 export * from './ImpersonationApi.js';
+export * from './LookalikeMonitoringApi.js';
 export * from './VerifyApi.js';

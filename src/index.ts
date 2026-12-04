@@ -6,6 +6,7 @@ export {
   DmarcResource,
   TlsRptResource,
   DomainsResource,
+  LookalikeResource,
   ImpersonationResource,
 } from './client.js';
 export type { ClientOptions } from './client.js';
@@ -80,6 +81,8 @@ export type {
   NextStepsResourcePolicy,
   NextStepsResourceUnalignedSourcesInner,
   NextStepsResourceUnalignedSourcesInnerDkimRecordsInner,
+  ListLookalikeCandidates200Response,
+  LookalikeCandidateResource,
   ImpersonationAnalyzeRequestProtectedInner,
   ImpersonationAnalyzeResponse,
   ImpersonationAnalyzeResponseReasonsInner,

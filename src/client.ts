@@ -7,6 +7,7 @@ import {
   DomainReportsApi,
   DomainSetupApi,
   ImpersonationApi,
+  LookalikeMonitoringApi,
   type Middleware,
   type ResponseContext,
 } from './generated/index.js';
@@ -28,6 +29,7 @@ import type {
   ListTlsRptReports200Response,
   ListDomainChanges200Response,
   NextStepsResource,
+  ListLookalikeCandidates200Response,
   ImpersonationAnalyzeRequest,
   ImpersonationAnalyzeResponse,
 } from './generated/index.js';
@@ -205,6 +207,20 @@ export class DomainsResource {
   }
 }
 
+/** Lookalike monitoring, reached as `client.lookalike`. Free: no credits. */
+export class LookalikeResource {
+  constructor(private readonly api: LookalikeMonitoringApi) {}
+
+  /**
+   * The lookalike domains found for one of your brand's own domains, highest
+   * risk first. Needs lookalike monitoring on your account. An empty list while
+   * `status` is `scanning` means the first check has not finished yet.
+   */
+  candidates(domain: string): Promise<ListLookalikeCandidates200Response> {
+    return call(() => this.api.listLookalikeCandidates({ domain }));
+  }
+}
+
 /** Impersonation scoring, reached as `client.impersonation`. Costs credits. */
 export class ImpersonationResource {
   constructor(private readonly api: ImpersonationApi) {}
@@ -229,6 +245,7 @@ export class Emailsherlock {
   readonly dmarc: DmarcResource;
   readonly tlsRpt: TlsRptResource;
   readonly domains: DomainsResource;
+  readonly lookalike: LookalikeResource;
   readonly impersonation: ImpersonationResource;
   /** The tenant this client works in, or undefined for the key's own account. */
   readonly clientId?: number;
@@ -316,6 +333,7 @@ export class Emailsherlock {
     this.dmarc = new DmarcResource(new DomainSetupApi(configuration), domainReports);
     this.tlsRpt = new TlsRptResource(domainReports);
     this.domains = new DomainsResource(domainReports);
+    this.lookalike = new LookalikeResource(new LookalikeMonitoringApi(configuration));
     this.impersonation = new ImpersonationResource(new ImpersonationApi(configuration));
     this.account = new AccountApi(configuration);
   }

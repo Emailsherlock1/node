@@ -1505,6 +1505,79 @@ export interface ListDomainChanges200Response {
 /**
  * 
  * @export
+ * @interface ListLookalikeCandidates200Response
+ */
+export interface ListLookalikeCandidates200Response {
+    /**
+     * The domain the lookalikes imitate, as your brand stores it.
+     * @type {string}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    domain?: string;
+    /**
+     * The name of the brand that watches the domain.
+     * @type {string}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    brand?: string;
+    /**
+     * scanning while the first check of the domain's lookalikes is still running, all_clear once it has finished without a registered lookalike, active when the list holds one.
+     * @type {ListLookalikeCandidates200ResponseStatusEnum}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    status?: ListLookalikeCandidates200ResponseStatusEnum;
+    /**
+     * How many lookalike names of the domain we check, registered or not.
+     * @type {number}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    watched_count?: number;
+    /**
+     * True when the domain has Monitor Premium, which opens the finding page with the evidence for each lookalike on the dashboard.
+     * @type {boolean}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    evidence_unlocked?: boolean;
+    /**
+     * Why the evidence is locked. Null when evidence_unlocked is true.
+     * @type {string}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    evidence_note?: string | null;
+    /**
+     * The lookalike dashboard of the brand.
+     * @type {string}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    dashboard_url?: string;
+    /**
+     * How many candidates the list holds.
+     * @type {number}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    count?: number;
+    /**
+     * 
+     * @type {Array<LookalikeCandidateResource>}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    candidates?: Array<LookalikeCandidateResource>;
+}
+
+
+/**
+ * @export
+ */
+export const ListLookalikeCandidates200ResponseStatusEnum = {
+    Scanning: 'scanning',
+    AllClear: 'all_clear',
+    Active: 'active'
+} as const;
+export type ListLookalikeCandidates200ResponseStatusEnum = typeof ListLookalikeCandidates200ResponseStatusEnum[keyof typeof ListLookalikeCandidates200ResponseStatusEnum];
+
+/**
+ * 
+ * @export
  * @interface ListTlsRptReports200Response
  */
 export interface ListTlsRptReports200Response {
@@ -1551,6 +1624,92 @@ export interface ListTlsRptReports200Response {
      */
     reports?: Array<TlsRptReportResource>;
 }
+/**
+ * 
+ * @export
+ * @interface LookalikeCandidateResource
+ */
+export interface LookalikeCandidateResource {
+    /**
+     * The lookalike domain, in its ASCII form (punycode for an internationalised name).
+     * @type {string}
+     * @memberof LookalikeCandidateResource
+     */
+    domain: string;
+    /**
+     * The Unicode form of an internationalised name. Null when it reads the same as domain.
+     * @type {string}
+     * @memberof LookalikeCandidateResource
+     */
+    display_domain?: string | null;
+    /**
+     * Our risk score from 0 to 100, as the dashboard shows it.
+     * @type {number}
+     * @memberof LookalikeCandidateResource
+     */
+    risk_score?: number | null;
+    /**
+     * The band of the risk score.
+     * @type {LookalikeCandidateResourceRiskBandEnum}
+     * @memberof LookalikeCandidateResource
+     */
+    risk_band?: LookalikeCandidateResourceRiskBandEnum | null;
+    /**
+     * The state of the domain at our last check: registered (resolves, no mail server, not parked), parked, mail_capable (it has a live mail server), flagged (on a blocklist or named in a scam report), or unregistered.
+     * @type {LookalikeCandidateResourceStateEnum}
+     * @memberof LookalikeCandidateResource
+     */
+    state: LookalikeCandidateResourceStateEnum;
+    /**
+     * True when the dashboard marks the lookalike as a threat rather than one to watch.
+     * @type {boolean}
+     * @memberof LookalikeCandidateResource
+     */
+    threat: boolean;
+    /**
+     * The dashboard's sentence about this lookalike.
+     * @type {string}
+     * @memberof LookalikeCandidateResource
+     */
+    summary: string;
+    /**
+     * The signals the dashboard lists for this lookalike, one short label each.
+     * @type {Array<string>}
+     * @memberof LookalikeCandidateResource
+     */
+    signals: Array<string>;
+    /**
+     * True when the domain forwards to one of your own domains. Such a domain is most likely yours, and the dashboard lists it apart from the findings.
+     * @type {boolean}
+     * @memberof LookalikeCandidateResource
+     */
+    forwards_to_brand: boolean;
+}
+
+
+/**
+ * @export
+ */
+export const LookalikeCandidateResourceRiskBandEnum = {
+    Low: 'low',
+    Medium: 'medium',
+    High: 'high',
+    Critical: 'critical'
+} as const;
+export type LookalikeCandidateResourceRiskBandEnum = typeof LookalikeCandidateResourceRiskBandEnum[keyof typeof LookalikeCandidateResourceRiskBandEnum];
+
+/**
+ * @export
+ */
+export const LookalikeCandidateResourceStateEnum = {
+    Unregistered: 'unregistered',
+    Registered: 'registered',
+    Parked: 'parked',
+    MailCapable: 'mail_capable',
+    Flagged: 'flagged'
+} as const;
+export type LookalikeCandidateResourceStateEnum = typeof LookalikeCandidateResourceStateEnum[keyof typeof LookalikeCandidateResourceStateEnum];
+
 /**
  * 
  * @export
@@ -2265,7 +2424,7 @@ export interface VerifyJobResponse {
      */
     expires_at: string;
     /**
-     * One entry per submitted address, in order. Present only when status is completed. Entries are verify results, or per-item errors ({email, error}) for addresses that could not be processed.
+     * One entry per submitted address, in order. Present only when status is completed. Entries are verify results, or per-item errors ({email, error}) for addresses that could not be processed. error is invalid_email (not a valid address, never charged), verify_unavailable (the address could not be verified, credits charged for it are refunded) or account_suspended (the account was suspended while the job ran, so the address was never checked and credits charged for it are refunded).
      * @type {Array<object>}
      * @memberof VerifyJobResponse
      */

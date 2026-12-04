@@ -7,6 +7,7 @@ import {
   ForbiddenError,
   InsufficientCreditsError,
   RateLimitError,
+  ValidationError,
   isVerifyResult,
 } from '../dist/index.js';
 
@@ -514,6 +515,82 @@ test('domains.nextSteps GETs the next steps', async () => {
   assert.equal(calls[0].url.pathname, `/v1/domains/${IDN_PATH}/next-steps`);
   assert.equal(calls[0].url.search, '');
   assert.equal(res.policy.value, 'none');
+});
+
+const LOOKALIKE_BODY = {
+  domain: 'hostsherlock.com',
+  brand: 'HostSherlock',
+  status: 'active',
+  watched_count: 412,
+  evidence_unlocked: false,
+  evidence_note: 'The finding page with the evidence for each lookalike needs Monitor Premium on this domain. The list itself is free.',
+  dashboard_url: 'https://hostsherlock.com/admin/my/lookalike?brandId=42',
+  count: 1,
+  candidates: [
+    {
+      domain: 'hostsherlok.com',
+      display_domain: null,
+      risk_score: 72,
+      risk_band: 'high',
+      state: 'mail_capable',
+      threat: true,
+      summary: 'Has a live mail server (MX active).',
+      signals: ['MX active', 'new registration'],
+      forwards_to_brand: false,
+    },
+  ],
+};
+
+test('lookalike.candidates GETs the candidate list', async () => {
+  const { es, calls } = clientWith(200, LOOKALIKE_BODY);
+  const res = await es.lookalike.candidates(IDN);
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].url.pathname, `/v1/lookalike/${IDN_PATH}/candidates`);
+  assert.equal(calls[0].url.search, '');
+  assert.equal(res.status, 'active');
+  assert.equal(res.count, 1);
+  assert.equal(res.candidates[0].domain, 'hostsherlok.com');
+  assert.equal(res.candidates[0].risk_band, 'high');
+  assert.equal(res.candidates[0].forwards_to_brand, false);
+});
+
+test('lookalike.candidates maps 401 to AuthenticationError', async () => {
+  const { es } = clientWith(401, { error: { code: 'unauthorized', message: 'Invalid API key.' } });
+  await assert.rejects(() => es.lookalike.candidates(IDN), (e) => {
+    assert.ok(e instanceof AuthenticationError);
+    assert.equal(e.status, 401);
+    return true;
+  });
+});
+
+test('lookalike.candidates maps 403 to ForbiddenError', async () => {
+  const { es } = clientWith(403, { error: { code: 'forbidden', message: 'No lookalike monitoring on this account.' } });
+  await assert.rejects(() => es.lookalike.candidates(IDN), (e) => {
+    assert.ok(e instanceof ForbiddenError);
+    assert.equal(e.status, 403);
+    assert.equal(e.code, 'forbidden');
+    return true;
+  });
+});
+
+test('lookalike.candidates maps 404 to ValidationError', async () => {
+  const { es } = clientWith(404, { error: { code: 'not_found', message: 'Unknown domain.' } });
+  await assert.rejects(() => es.lookalike.candidates(IDN), (e) => {
+    assert.ok(e instanceof ValidationError);
+    assert.equal(e.status, 404);
+    assert.equal(e.code, 'not_found');
+    return true;
+  });
+});
+
+test('lookalike.candidates maps 500 to the base EmailsherlockError', async () => {
+  const { es } = clientWith(500, { error: { code: 'server_error', message: 'Something failed.' } });
+  await assert.rejects(() => es.lookalike.candidates(IDN), (e) => {
+    assert.equal(e.constructor, EmailsherlockError);
+    assert.equal(e.status, 500);
+    assert.equal(e.code, 'server_error');
+    return true;
+  });
 });
 
 test('impersonation.analyze POSTs the body with the wire field "protected"', async () => {

@@ -176,6 +176,20 @@ address in the domain's DMARC record.
 
 The Deliverability, DMARC, TLS-RPT and domain calls are free and consume no credits.
 
+## Lookalike domains
+
+```js
+const { status, candidates } = await es.lookalike.candidates('acme.com');
+candidates[0].domain;     // a registered name close to yours
+candidates[0].risk_score; // 0 to 100, as the dashboard shows it
+```
+
+Lists the lookalikes found for one of your brand's own domains, highest risk first.
+It needs lookalike monitoring on your account and is free. While `status` is
+`scanning`, an empty list means the first check has not finished yet. An unknown
+domain throws a `ValidationError` (404), an account without lookalike monitoring or
+a sandbox key a `ForbiddenError`.
+
 ## Impersonation
 
 Send the sender header fields of one message plus the identities you protect.

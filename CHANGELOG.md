@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+### Added
+
+- `es.lookalike.candidates(domain)`: the lookalike domains found for one of your brand's own domains, highest risk first (`GET /v1/lookalike/{domain}/candidates`). Free, and needs lookalike monitoring on your account. A 404 throws `ValidationError`, a 403 `ForbiddenError`.
+- Types `ListLookalikeCandidates200Response` and `LookalikeCandidateResource` are exported.
+
 ## 0.5.0
 
 ### Added

@@ -174,7 +174,27 @@ next.unaligned_sources; // sources that still fail DMARC, with the repair for ea
 `changes` works for any domain you watch. `nextSteps` needs your account's report
 address in the domain's DMARC record.
 
-The Deliverability, DMARC, TLS-RPT and domain calls are free and consume no credits.
+The Deliverability, DMARC and TLS-RPT calls, `changes` and `nextSteps` are free and
+consume no credits.
+
+## Parked domains
+
+```js
+const res = await es.domains.parking('example-parked.com');
+res.status;    // 'known', or 'pending' while we have not crawled the domain yet
+res.parked;    // true when our detection flagged the domain as parked
+res.network;   // the parking network, e.g. 'Bodis', or null
+res.signals;   // what the verdict rests on: [{ type: 'asn', value: 'AS395082' }]
+res.forgeable; // { spf_only_fail_all, null_mx, dmarc_enforced }: records that stop others mailing in its name
+```
+
+Works for any domain, not only the ones you watch. Charged like one standard verify:
+free within your monthly verify allowance (unlimited on a paid plan), then credits.
+A `pending` answer is not charged; for a domain new to us the crawl is queued, so
+ask again in a few minutes. With no allowance and no credits left it throws an
+`InsufficientCreditsError` (402), a sandbox key a `ForbiddenError`, a path that
+holds no domain name a `ValidationError` (422), and an account that queued its
+daily number of crawls for new domains a `RateLimitError` (429).
 
 ## Lookalike domains
 

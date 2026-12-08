@@ -676,7 +676,7 @@ export const DmarcSetupResourceRecordActionEnum = {
 export type DmarcSetupResourceRecordActionEnum = typeof DmarcSetupResourceRecordActionEnum[keyof typeof DmarcSetupResourceRecordActionEnum];
 
 /**
- * How many domains your account watches, and how many your plan allows (null: no limit).
+ * How many domains count against the limit that applies to your account, and that limit (null: no limit).
  * @export
  * @interface DmarcSetupResourceWatchSlots
  */
@@ -2035,6 +2035,128 @@ export interface NextStepsResourceUnalignedSourcesInnerDkimRecordsInner {
      */
     value?: string;
 }
+/**
+ * 
+ * @export
+ * @interface ParkedDomainResource
+ */
+export interface ParkedDomainResource {
+    /**
+     * The domain we looked up, lowercased, with a leading www. removed.
+     * @type {string}
+     * @memberof ParkedDomainResource
+     */
+    domain: string;
+    /**
+     * known when we have crawled the domain. pending when we have not crawled it yet: every other field is null or empty and the call was not charged. For a domain new to us we queued the crawl, so ask again in a few minutes.
+     * @type {ParkedDomainResourceStatusEnum}
+     * @memberof ParkedDomainResource
+     */
+    status: ParkedDomainResourceStatusEnum;
+    /**
+     * True when our detection flagged the domain as parked: a parking or for-sale page, DNS or WHOIS records of a parking or sales service, or a placeholder instead of a website. Null while status is pending.
+     * @type {boolean}
+     * @memberof ParkedDomainResource
+     */
+    parked?: boolean | null;
+    /**
+     * False when the domain no longer exists or its DNS zone did not answer at our last reading. A domain that expired keeps the parked flag of its last crawl, so read parked together with this field. Null while status is pending, and when we have no registration data for the domain.
+     * @type {boolean}
+     * @memberof ParkedDomainResource
+     */
+    resolves?: boolean | null;
+    /**
+     * The parking network: the provider of the network a website record points into, or else the name of our detection rule for one operator. Null when parked is false, when only a general rule matched, and while status is pending.
+     * @type {string}
+     * @memberof ParkedDomainResource
+     */
+    network?: string | null;
+    /**
+     * What the parked verdict rests on. detection: one of our parking detection rules matched the page, DNS or WHOIS records (the value is its name). nameserver: a nameserver of a parking operator. asn: a website record points into the network of a parking provider. nameserver and asn appear only when parked is true. Empty while status is pending.
+     * @type {Array<ParkedDomainResourceSignalsInner>}
+     * @memberof ParkedDomainResource
+     */
+    signals: Array<ParkedDomainResourceSignalsInner>;
+    /**
+     * 
+     * @type {ParkedDomainResourceForgeable}
+     * @memberof ParkedDomainResource
+     */
+    forgeable?: ParkedDomainResourceForgeable | null;
+    /**
+     * When we last crawled the domain. Null while status is pending.
+     * @type {string}
+     * @memberof ParkedDomainResource
+     */
+    checked_at?: string | null;
+}
+
+
+/**
+ * @export
+ */
+export const ParkedDomainResourceStatusEnum = {
+    Known: 'known',
+    Pending: 'pending'
+} as const;
+export type ParkedDomainResourceStatusEnum = typeof ParkedDomainResourceStatusEnum[keyof typeof ParkedDomainResourceStatusEnum];
+
+/**
+ * The three records that tell receivers to refuse mail sent in the domain's name, as our last DNS reading of the domain found them. Each field is null when we hold no answer for it. The whole object is null while status is pending and when resolves is false.
+ * @export
+ * @interface ParkedDomainResourceForgeable
+ */
+export interface ParkedDomainResourceForgeable {
+    /**
+     * The domain publishes one SPF record, and it is v=spf1 -all: no server may send for it.
+     * @type {boolean}
+     * @memberof ParkedDomainResourceForgeable
+     */
+    spf_only_fail_all?: boolean | null;
+    /**
+     * The domain publishes a null MX (RFC 7505): it accepts no mail.
+     * @type {boolean}
+     * @memberof ParkedDomainResourceForgeable
+     */
+    null_mx?: boolean | null;
+    /**
+     * The DMARC policy that applies to the domain is quarantine or reject. Several DMARC records count as none, as receivers read them.
+     * @type {boolean}
+     * @memberof ParkedDomainResourceForgeable
+     */
+    dmarc_enforced?: boolean | null;
+}
+/**
+ * 
+ * @export
+ * @interface ParkedDomainResourceSignalsInner
+ */
+export interface ParkedDomainResourceSignalsInner {
+    /**
+     * 
+     * @type {ParkedDomainResourceSignalsInnerTypeEnum}
+     * @memberof ParkedDomainResourceSignalsInner
+     */
+    type?: ParkedDomainResourceSignalsInnerTypeEnum;
+    /**
+     * 
+     * @type {string}
+     * @memberof ParkedDomainResourceSignalsInner
+     */
+    value?: string;
+}
+
+
+/**
+ * @export
+ */
+export const ParkedDomainResourceSignalsInnerTypeEnum = {
+    Detection: 'detection',
+    Nameserver: 'nameserver',
+    Asn: 'asn'
+} as const;
+export type ParkedDomainResourceSignalsInnerTypeEnum = typeof ParkedDomainResourceSignalsInnerTypeEnum[keyof typeof ParkedDomainResourceSignalsInnerTypeEnum];
+
 /**
  * 
  * @export

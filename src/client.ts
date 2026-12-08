@@ -6,6 +6,7 @@ import {
   DeliverabilityApi,
   DomainReportsApi,
   DomainSetupApi,
+  DomainsApi,
   ImpersonationApi,
   LookalikeMonitoringApi,
   type Middleware,
@@ -29,6 +30,7 @@ import type {
   ListTlsRptReports200Response,
   ListDomainChanges200Response,
   NextStepsResource,
+  ParkedDomainResource,
   ListLookalikeCandidates200Response,
   ImpersonationAnalyzeRequest,
   ImpersonationAnalyzeResponse,
@@ -192,9 +194,16 @@ export class TlsRptResource {
   }
 }
 
-/** Methods on a domain you watch, reached as `client.domains`. Free: no credits. */
+/**
+ * Domain methods, reached as `client.domains`. `changes` and `nextSteps` read a
+ * domain you watch and are free; `parking` reads any domain and is charged like
+ * a standard verify.
+ */
 export class DomainsResource {
-  constructor(private readonly api: DomainReportsApi) {}
+  constructor(
+    private readonly api: DomainReportsApi,
+    private readonly domainsApi: DomainsApi,
+  ) {}
 
   /** The timeline of a domain you watch: DNS, record and mail changes, newest first. */
   changes(domain: string, options: DomainChangesOptions = {}): Promise<ListDomainChanges200Response> {
@@ -204,6 +213,16 @@ export class DomainsResource {
   /** What to change next on a domain you own, on the way to p=reject. Needs your report address in the domain's DMARC record. */
   nextSteps(domain: string): Promise<NextStepsResource> {
     return call(() => this.api.getDomainNextSteps({ domain }));
+  }
+
+  /**
+   * Whether any domain is parked, on which parking network, on what evidence,
+   * and whether its DNS records stop others sending mail in its name. Charged
+   * like a standard verify. A domain we have not crawled yet answers with
+   * `status` `pending`, every other field null or empty, and is not charged.
+   */
+  parking(domain: string): Promise<ParkedDomainResource> {
+    return call(() => this.domainsApi.getDomainParking({ domain }));
   }
 }
 
@@ -332,7 +351,7 @@ export class Emailsherlock {
     this.deliverability = new DeliverabilityResource(new DeliverabilityApi(configuration));
     this.dmarc = new DmarcResource(new DomainSetupApi(configuration), domainReports);
     this.tlsRpt = new TlsRptResource(domainReports);
-    this.domains = new DomainsResource(domainReports);
+    this.domains = new DomainsResource(domainReports, new DomainsApi(configuration));
     this.lookalike = new LookalikeResource(new LookalikeMonitoringApi(configuration));
     this.impersonation = new ImpersonationResource(new ImpersonationApi(configuration));
     this.account = new AccountApi(configuration);

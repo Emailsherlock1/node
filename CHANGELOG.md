@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0
+
+### Added
+
+- `es.domains.parking(domain)`: whether a domain is parked, on which parking network, on what evidence, and whether its DNS records stop others sending mail in its name (`GET /v1/domains/{domain}/parking`). Works for any domain and is charged like one standard verify; a `pending` answer is not charged. A 402 throws `InsufficientCreditsError`, a 403 `ForbiddenError`, a 422 `ValidationError`, a 429 `RateLimitError`.
+- Types `ParkedDomainResource`, `ParkedDomainResourceForgeable` and `ParkedDomainResourceSignalsInner` are exported.
+
+### Changed
+
+- `DomainsResource` takes the generated `DomainsApi` as a second constructor argument. `new Emailsherlock(...)` builds it for you; only code that constructs `DomainsResource` itself needs the change.
+
 ## 0.6.0
 
 ### Added

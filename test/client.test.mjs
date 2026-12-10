@@ -517,6 +517,84 @@ test('domains.nextSteps GETs the next steps', async () => {
   assert.equal(res.policy.value, 'none');
 });
 
+const PARKING_BODY = {
+  domain: 'example-parked.com',
+  status: 'known',
+  parked: true,
+  resolves: true,
+  network: 'Bodis',
+  signals: [{ type: 'asn', value: 'AS395082' }],
+  forgeable: { spf_only_fail_all: false, null_mx: null, dmarc_enforced: false },
+  checked_at: '2026-12-07T21:39:49+00:00',
+};
+
+test('domains.parking GETs the parking verdict and reads the balance headers', async () => {
+  const { es, calls } = clientWith(200, PARKING_BODY, { 'X-Probe-Credits-Remaining': '12', 'X-Validations-Remaining': '88' });
+  const res = await es.domains.parking(IDN);
+  assert.equal(calls[0].method, 'GET');
+  assert.equal(calls[0].url.pathname, `/v1/domains/${IDN_PATH}/parking`);
+  assert.equal(calls[0].url.search, '');
+  assert.equal(res.status, 'known');
+  assert.equal(res.parked, true);
+  assert.equal(res.network, 'Bodis');
+  assert.deepEqual(res.signals, [{ type: 'asn', value: 'AS395082' }]);
+  assert.equal(res.forgeable.spf_only_fail_all, false);
+  assert.equal(res.forgeable.null_mx, null);
+  assert.equal(es.probeCreditsRemaining, 12);
+  assert.equal(es.validationsRemaining, 88);
+});
+
+test('domains.parking returns a pending answer with its fields null', async () => {
+  const { es } = clientWith(200, { domain: 'new-domain.com', status: 'pending', parked: null, resolves: null, network: null, signals: [], forgeable: null, checked_at: null });
+  const res = await es.domains.parking('new-domain.com');
+  assert.equal(res.status, 'pending');
+  assert.equal(res.parked, null);
+  assert.equal(res.forgeable, null);
+  assert.deepEqual(res.signals, []);
+});
+
+test('domains.parking maps 402 to InsufficientCreditsError', async () => {
+  const { es } = clientWith(
+    402,
+    { error: { code: 'verify_allowance_exhausted', message: 'Free monthly verify allowance used up and not enough credits left.' } },
+    { 'X-Credits-Required': '1', 'X-Credits-Remaining': '0' },
+  );
+  await assert.rejects(() => es.domains.parking(IDN), (e) => {
+    assert.ok(e instanceof InsufficientCreditsError);
+    assert.equal(e.code, 'verify_allowance_exhausted');
+    assert.equal(e.creditsRequired, 1);
+    assert.equal(e.creditsRemaining, 0);
+    return true;
+  });
+});
+
+test('domains.parking maps 403 (sandbox key) to ForbiddenError', async () => {
+  const { es } = clientWith(403, { error: { code: 'forbidden', message: 'A sandbox key reads no parking data. Use a live key.' } });
+  await assert.rejects(() => es.domains.parking(IDN), (e) => {
+    assert.ok(e instanceof ForbiddenError);
+    assert.equal(e.status, 403);
+    return true;
+  });
+});
+
+test('domains.parking maps 422 to ValidationError', async () => {
+  const { es } = clientWith(422, { error: { code: 'invalid_request', message: 'The path does not hold a valid domain name, such as example.com.' } });
+  await assert.rejects(() => es.domains.parking('not a domain'), (e) => {
+    assert.ok(e instanceof ValidationError);
+    assert.equal(e.status, 422);
+    return true;
+  });
+});
+
+test('domains.parking maps 429 to RateLimitError with Retry-After', async () => {
+  const { es } = clientWith(429, { error: { code: 'rate_limit_exceeded', message: 'Your account has queued its crawls of new domains for today.' } }, { 'Retry-After': '3600' });
+  await assert.rejects(() => es.domains.parking(IDN), (e) => {
+    assert.ok(e instanceof RateLimitError);
+    assert.equal(e.retryAfter, 3600);
+    return true;
+  });
+});
+
 const LOOKALIKE_BODY = {
   domain: 'hostsherlock.com',
   brand: 'HostSherlock',

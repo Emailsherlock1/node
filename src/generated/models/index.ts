@@ -1147,7 +1147,7 @@ export type GetCheck200ResponseVerdictBandEnum = typeof GetCheck200ResponseVerdi
  */
 export interface GuardEventsRequest {
     /**
-     * Guard decision events to record. Non-empty, capped per the batch limit. Each item: {domain?, verdict, action, reasons[], degraded, source, integration?, lib_version?, spec_version?, property_key?}. The full email address is never sent, only the domain. property_key is the optional public site-key of a property (EM-998); when it matches one of your properties the event is attributed to it, otherwise the event still records at the account level.
+     * Guard decision events to record. Non-empty, capped per the batch limit. Each item: {domain?, verdict, action, reasons[], degraded, source, integration?, lib_version?, spec_version?, property_key?}. The full email address is never sent, only the domain. property_key is the optional public site-key of a property; when it matches one of your properties the event is attributed to it, otherwise the event still records at the account level.
      * @type {Array<object>}
      * @memberof GuardEventsRequest
      */
@@ -1228,7 +1228,7 @@ export interface ImpersonationAnalyzeResponse {
      */
     risk: ImpersonationAnalyzeResponseRiskEnum;
     /**
-     * The sum of the reason weights, capped at 100. Read it as 60 / 100, not as a probability. medium starts at 35, high at 60.
+     * The sum of the reason weights, capped at 100. Read it as 80 / 100, not as a probability. medium starts at 35, high at 60.
      * @type {number}
      * @memberof ImpersonationAnalyzeResponse
      */
@@ -1521,7 +1521,7 @@ export interface ListLookalikeCandidates200Response {
      */
     brand?: string;
     /**
-     * scanning while the first check of the domain's lookalikes is still running, all_clear once it has finished without a registered lookalike, active when the list holds one.
+     * scanning while the first check of the domain's lookalikes is still running, all_clear once it has finished without a registered lookalike, active when there is one.
      * @type {ListLookalikeCandidates200ResponseStatusEnum}
      * @memberof ListLookalikeCandidates200Response
      */
@@ -1533,13 +1533,31 @@ export interface ListLookalikeCandidates200Response {
      */
     watched_count?: number;
     /**
-     * True when the domain has Monitor Premium, which opens the finding page with the evidence for each lookalike on the dashboard.
+     * How many of them are registered.
+     * @type {number}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    registered_count?: number;
+    /**
+     * How many of the registered ones have a live mail server, are on a blocklist or were named in a scam or DMARC report.
+     * @type {number}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    mail_capable_count?: number;
+    /**
+     * The registered lookalike with the highest risk score, in its ASCII form. Null when none has a score yet, or when all of them forward to one of your own domains.
+     * @type {string}
+     * @memberof ListLookalikeCandidates200Response
+     */
+    highest_risk_domain?: string | null;
+    /**
+     * True when the domain has Monitor Premium: candidates then lists every lookalike, and the dashboard opens the evidence for each.
      * @type {boolean}
      * @memberof ListLookalikeCandidates200Response
      */
     evidence_unlocked?: boolean;
     /**
-     * Why the evidence is locked. Null when evidence_unlocked is true.
+     * What this answer leaves out without Monitor Premium. Null when evidence_unlocked is true.
      * @type {string}
      * @memberof ListLookalikeCandidates200Response
      */
@@ -1551,13 +1569,13 @@ export interface ListLookalikeCandidates200Response {
      */
     dashboard_url?: string;
     /**
-     * How many candidates the list holds.
+     * How many candidates the list holds, 0 without Monitor Premium.
      * @type {number}
      * @memberof ListLookalikeCandidates200Response
      */
     count?: number;
     /**
-     * 
+     * Every lookalike of the domain with Monitor Premium, empty without it.
      * @type {Array<LookalikeCandidateResource>}
      * @memberof ListLookalikeCandidates200Response
      */
@@ -2048,7 +2066,7 @@ export interface ParkedDomainResource {
      */
     domain: string;
     /**
-     * known when we have crawled the domain. pending when we have not crawled it yet: every other field is null or empty and the call was not charged. For a domain new to us we queued the crawl, so ask again in a few minutes.
+     * known when we have crawled the domain. pending when we have not crawled it yet: every other field is null or empty and the call was not charged. Its crawl is queued or already under way, so ask again in a few minutes.
      * @type {ParkedDomainResourceStatusEnum}
      * @memberof ParkedDomainResource
      */
@@ -2157,6 +2175,25 @@ export const ParkedDomainResourceSignalsInnerTypeEnum = {
 } as const;
 export type ParkedDomainResourceSignalsInnerTypeEnum = typeof ParkedDomainResourceSignalsInnerTypeEnum[keyof typeof ParkedDomainResourceSignalsInnerTypeEnum];
 
+/**
+ * 
+ * @export
+ * @interface RecordGuardEvents202Response
+ */
+export interface RecordGuardEvents202Response {
+    /**
+     * 
+     * @type {number}
+     * @memberof RecordGuardEvents202Response
+     */
+    accepted?: number;
+    /**
+     * 
+     * @type {number}
+     * @memberof RecordGuardEvents202Response
+     */
+    rejected?: number;
+}
 /**
  * 
  * @export
@@ -2275,13 +2312,13 @@ export interface TlsRptReportResourcePoliciesInner {
  */
 export interface VerifyBatchRequest {
     /**
-     * The addresses to verify. Non-empty, capped per the batch limit.
+     * The addresses to verify. Non-empty, capped at the batch limit, which is the same on every plan.
      * @type {Array<string>}
      * @memberof VerifyBatchRequest
      */
     emails: Array<string>;
     /**
-     * Scan depth applied to every address in this batch. quick: syntax + DNS/MX only (0 credits each). standard: + SMTP RCPT probe, default (1 credit each). enhanced: + catch-all detection (3 credits each; known catch-all hosts billed at standard rate). Omitting mode is identical to standard.
+     * Scan mode for every address in this batch, standard when omitted. quick queues no mailbox check for an address that is not charged (every address on a paid plan, the ones your monthly allowance covers on a free account), so such an address stays verification_pending. enhanced runs and is billed as standard in a batch: the background mailbox check includes the catch-all probe in every mode that queues it.
      * @type {VerifyBatchRequestModeEnum}
      * @memberof VerifyBatchRequest
      */
@@ -2440,13 +2477,13 @@ export interface VerifyDomainResponse {
      */
     caa?: boolean | null;
     /**
-     * The domain is on our curated blocklist of malicious or impersonation domains (EM-1258). A hard signal: treat any address on it as unsafe and reject it.
+     * The domain is on our curated blocklist of malicious or impersonation domains, and every address on it gets the recommendation deny.
      * @type {boolean}
      * @memberof VerifyDomainResponse
      */
     blocked?: boolean;
     /**
-     * A short public-facing label explaining why the domain is blocked (e.g. "confirmed phishing"), when the admin set one. Null unless blocked and a label was recorded. Never carries internal notes.
+     * A short public-facing label explaining why the domain is blocked (e.g. "confirmed phishing"), when the admin set one. Null unless blocked and a label was recorded, and also null for a blocked domain we hold no crawl data for. Never carries internal notes.
      * @type {string}
      * @memberof VerifyDomainResponse
      */
@@ -2601,19 +2638,19 @@ export interface VerifyResultResponse {
      */
     result: VerifyResultResponseResultEnum;
     /**
-     * Proven deliverability: true only after the mailbox accepted RCPT TO, false only when the address provably fails (bad syntax, no MX, hard reject). Null means unproven, not bad: disposable, role and catch_all short-circuit before the SMTP probe.
+     * Proven deliverability. true only after the mailbox accepted RCPT TO, false only when the address provably fails (bad syntax, a domain with no MX, A or AAAA record, or a hard reject). Null means the mailbox was not proven. Disposable and role addresses stop before the SMTP probe, and on a catch_all domain the probe proves nothing because the server accepts every address.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
     deliverable?: boolean | null;
     /**
-     * Why the pipeline decided. greylisted, smtp_timeout, smtp_unreachable, smtp_throttled, probe_suppressed, probe_budget_exhausted and verification_pending all leave the address unproven. smtp_throttled means our own per-MX rate limit refused the connection, so nothing was asked of the mail server and a retry a few minutes later usually gets an answer. probe_suppressed means we have undertaken not to open a connection to that target at all, so a retry returns the same thing until that changes; nothing was asked of the mail server, so the lookup is refunded. The one exception is a target on our curated trap registry (spam_trap_type = known_trap_domain), which is billed. Read spam_trap_type for that, not the decision object: a target our heuristic flagged (reputation_heuristic) comes back review + spam_trap just the same and is refunded. probe_budget_exhausted belongs to the anonymous web tool, which runs on a shared daily probe budget; an API key is never subject to it, so you will not see it here. Null on results cached before reasons existed.
+     * Why the pipeline decided. mailbox_full, greylisted, smtp_timeout, smtp_unreachable, smtp_throttled, probe_suppressed, probe_budget_exhausted and verification_pending all leave the address unproven. mailbox_full means the mail server said the mailbox is over quota, or that the server is out of storage: mail sent now will probably bounce, but the address can work again once space is cleared, so check again in a few days before you drop it. smtp_throttled means our own per-MX rate limit refused the connection, so nothing was asked of the mail server and a retry a few minutes later usually gets an answer. probe_suppressed means we have undertaken not to open a connection to that target at all, so a retry returns the same thing until that changes; nothing was asked of the mail server, so the lookup is refunded. The one exception is a target on our curated trap registry (spam_trap_type = known_trap_domain), which is billed. Read spam_trap_type for that, not the decision object: a target our heuristic flagged (reputation_heuristic) comes back review + spam_trap just the same and is refunded. probe_budget_exhausted belongs to the anonymous web tool, which runs on a shared daily probe budget; an API key is never subject to it, so you will not see it here. Null on results cached before reasons existed.
      * @type {VerifyResultResponseReasonEnum}
      * @memberof VerifyResultResponse
      */
     reason?: VerifyResultResponseReasonEnum | null;
     /**
-     * DNS found a mail route for the domain. This is a pure DNS answer, not a connection test: reachability of the host is never probed here. True also covers the RFC 5321 fallback where the domain publishes no MX at all and its A or AAAA record acts as the implicit mail exchanger, so true is not proof that MX records exist. On a cached_recent result stored before this flag was recorded per address, true may be inferred from the presence of a stored mail host rather than observed, so read it together with reason when reason is no_mx. False means no MX, A or AAAA record, or that the check stopped before the DNS lookup (bad syntax, or a degraded response), so false is not proof that the domain cannot receive mail.
+     * DNS found a mail route for the domain. It comes from DNS alone, and we do not connect to the host for it. True also covers the RFC 5321 fallback where the domain publishes no MX at all and its A or AAAA record acts as the implicit mail exchanger, so true can come without any MX record. False means no MX, A or AAAA record, or that no lookup is on record for this result (bad syntax, a degraded response, a check that errored, or a cached_recent result stored before this flag was recorded per address), so a domain with false can still receive mail.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
@@ -2649,7 +2686,7 @@ export interface VerifyResultResponse {
      */
     free_email?: boolean | null;
     /**
-     * The address sits on a relay / forwarding / alias-masking service (SimpleLogin, Apple Hide My Email, Cloudflare Email Routing, ...). The address is deliverable and reaches a real person, it is just masked, so this never changes the verdict or decision. Use it to apply your own policy on masked senders.
+     * The address sits on a relay / forwarding / alias-masking service (SimpleLogin, Apple Hide My Email, Cloudflare Email Routing, ...). The address is deliverable and reaches a real person behind the mask, so the verdict and decision stay as they are. Use it to apply your own policy on masked senders.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
@@ -2661,13 +2698,13 @@ export interface VerifyResultResponse {
      */
     relay_provider?: string | null;
     /**
-     * The address is on a parked or for-sale domain. Informational only: it never changes the verdict, but a parked domain rarely runs a real mailbox.
+     * The address is on a parked or for-sale domain, which rarely runs a real mailbox.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
     parked: boolean;
     /**
-     * The mail host is a known or suspected spam trap. Informational only: it never changes the verdict, and it is never a hard block. But sending to a trap hurts your sender reputation, so the recommendation drops to review. See spam_trap_type for how it was identified.
+     * The mail host is a known or suspected spam trap. Sending to a trap hurts your sender reputation, so the recommendation drops to review. See spam_trap_type for how it was identified.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
@@ -2679,13 +2716,13 @@ export interface VerifyResultResponse {
      */
     spam_trap_type?: VerifyResultResponseSpamTrapTypeEnum | null;
     /**
-     * A corrected address when the domain looks like a typo of a high-volume domain (gmial.com -> jane@gmail.com). Null when nothing looks mistyped. Advisory only: it never changes the verdict, so show it as a "did you mean" hint and let the sender decide.
+     * A corrected address when the domain looks like a typo of a high-volume domain (gmial.com -> jane@gmail.com). Null when nothing looks mistyped. Show it as a "did you mean" hint and let the sender decide; the verdict is for the address as sent.
      * @type {string}
      * @memberof VerifyResultResponse
      */
     suggested_correction?: string | null;
     /**
-     * Enhanced scan only: the granular mailbox state read from the SMTP reply (mailbox_full, mailbox_disabled, mailbox_not_found, greylist_deferred, policy_block, accepted). Null on Quick / Standard scans, which do not run the deep probe. Explains the verdict, never overrides it.
+     * The granular mailbox state read from the SMTP reply, on enhanced scans only. Null on quick and standard scans.
      * @type {VerifyResultResponseSmtpDiagnosisEnum}
      * @memberof VerifyResultResponse
      */
@@ -2703,13 +2740,13 @@ export interface VerifyResultResponse {
      */
     freshness: VerifyResultResponseFreshnessEnum;
     /**
-     * When the underlying verification ran (ISO 8601). On cached results this is the original check, not the request time.
+     * When the underlying verification ran (ISO 8601). On cached results this is the time of the original check.
      * @type {string}
      * @memberof VerifyResultResponse
      */
     checked_at?: string | null;
     /**
-     * Domain-level intelligence. Null when we hold no crawl data for the domain: either it has not been crawled yet, or it is itself a public suffix (co.uk, github.io, a dynamic-DNS root such as kozow.com), which we do not crawl as one domain because unrelated owners share it.
+     * Domain-level intelligence. Null when we hold no crawl data for the domain: either it has not been crawled yet, or it is itself a public suffix (co.uk, github.io, a dynamic-DNS root such as kozow.com), which we do not crawl as one domain because unrelated owners share it. A domain on our curated blocklist gets an object even without crawl data: every field in it except name and blocked is null then. A degraded response never carries one.
      * @type {VerifyDomainResponse}
      * @memberof VerifyResultResponse
      */
@@ -2721,7 +2758,7 @@ export interface VerifyResultResponse {
      */
     decision: VerifyDecisionResponse;
     /**
-     * Email-Guard only: true when your monthly remote-decision quota is used up and the Verify API declined to run a remote check. The SDK falls back to its local checks (syntax + the bundled disposable list) until the quota resets at the start of next month. false on every normal response. See docs/decisions/email-guard.md.
+     * Email-Guard only: true when your monthly remote-decision quota is used up and the Verify API declined to run a remote check. The other fields then hold placeholder values, not findings. An Email-Guard SDK on spec 1.7.0 or later treats this as a degraded check, so your fail_open setting decides, and checks run again once the quota resets at the start of next month. An older SDK ignores the flag and reads an ordinary unknown result. false on every normal response.
      * @type {boolean}
      * @memberof VerifyResultResponse
      */
@@ -2754,6 +2791,7 @@ export const VerifyResultResponseReasonEnum = {
     RoleAddress: 'role_address',
     CatchAllDomain: 'catch_all_domain',
     AcceptAllProvider: 'accept_all_provider',
+    MailboxFull: 'mailbox_full',
     Greylisted: 'greylisted',
     SmtpTimeout: 'smtp_timeout',
     SmtpUnreachable: 'smtp_unreachable',
@@ -2811,13 +2849,13 @@ export interface VerifySingleRequest {
      */
     email: string;
     /**
-     * Scan depth. quick: syntax + DNS/MX only, no SMTP probe (0 credits). standard: + SMTP RCPT probe, default (1 credit). enhanced: + catch-all detection via random RCPT probe (3 credits; known catch-all hosts are billed at the standard rate). Omitting mode is identical to standard.
+     * Scan mode. standard (the default when mode is omitted) and quick check syntax, DNS and the mailbox over SMTP inside the call. enhanced adds a catch-all probe with a random address. With async true the call answers from DNS and queues the mailbox check, except for a quick address that is not charged, and enhanced runs and is billed as standard.
      * @type {VerifySingleRequestModeEnum}
      * @memberof VerifySingleRequest
      */
     mode?: VerifySingleRequestModeEnum | null;
     /**
-     * Return immediately without waiting for the live SMTP probe. The address is checked at DNS/MX depth; when a mailbox probe is still needed the response carries reason "verification_pending" while the SMTP check runs in the background. To read the verdict, call this endpoint again for the same address after roughly 1 to 3 seconds: the follow-up is a cache hit with the resolved result. Keep polling until reason is no longer "verification_pending". Each call is billed (standard verify is free on a paid plan, so polling costs nothing there). Billing is otherwise unchanged: async only changes when the result is delivered, not what you pay, so enhanced mode still runs its catch-all probe in the background and is billed at the enhanced rate. For large async batches, prefer POST /v1/verify/jobs, which returns a job id you poll with GET /v1/verify/jobs/{id} and whose status polls are free. Ignored for quick mode (already DNS-only). Default false.
+     * Return without waiting for the mailbox check. The address is checked at DNS/MX depth; when the mailbox check is still needed the response carries reason "verification_pending" and the SMTP check runs in the background. To read the verdict, call this endpoint again for the same address after roughly 1 to 3 seconds: once the background check has settled the address, the follow-up reads the result from cache. Keep polling until reason is no longer "verification_pending", and stop after a few tries: a background check that ends on a temporary condition (such as greylisted or mailbox_full) stores nothing, so the next call answers "verification_pending" once more and queues a new check, which can settle the address once the condition is over. A verification job returns the temporary reason itself. Each call is billed like any other verify call (the credits table on /api/docs). In quick mode no background check is queued for an address that is not charged (every address on a paid plan, the ones your monthly allowance covers on a free account), so it stays verification_pending; call without async, or submit a verification job, to check its mailbox. The background check includes the catch-all probe in every mode that queues it, so an enhanced call with async true runs and is billed as standard. For large async batches, prefer POST /v1/verify/jobs, which returns a job id you poll with GET /v1/verify/jobs/{id} and whose status polls are free. Default false.
      * @type {boolean}
      * @memberof VerifySingleRequest
      */

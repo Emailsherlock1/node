@@ -48,7 +48,7 @@ import type {
   ImpersonationAnalyzeParams,
 } from './types.js';
 
-const DEFAULT_BASE_URL = 'https://api.emailsherlock.com';
+const DEFAULT_BASE_URL = 'https://api.hostsherlock.com';
 
 export interface ClientOptions {
   /** Your API key. Falls back to ES_KEY / EMAILSHERLOCK_API_KEY in the env. */
@@ -112,7 +112,10 @@ export class GuardResource {
 
   /** Record a batch of Email-Guard decision events (free, no credits). */
   recordEvents(events: GuardEventsRequest['events']): Promise<void> {
-    return call(() => this.api.recordGuardEvents({ guardEventsRequest: { events } }));
+    // The raw call: the 202 body is not read, so an empty body cannot fail it.
+    return call(async () => {
+      await this.api.recordGuardEventsRaw({ guardEventsRequest: { events } });
+    });
   }
 }
 

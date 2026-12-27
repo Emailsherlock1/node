@@ -2,7 +2,7 @@
 /* eslint-disable */
 /**
  * EmailSherlock API
- * Verify one email address or a batch over HTTPS with an API key. Authenticate with the X-API-Key header. The API is available on the Pro plan and up. Two balances apply. Standard verify draws on your monthly validations (unlimited on a paid plan), reported in the X-Validations-Remaining header. Deep verify of the hard cases (catch-all and unknown addresses) draws probe credits, reported in the X-Probe-Credits-Remaining header. The earlier header names X-Verify-Free-Remaining and X-Credits-Remaining are still sent as aliases with the same values.  Sandbox: a key that starts with es_test_ runs in sandbox mode. It returns deterministic fixtured data on the same endpoints and response shape, never spends credits, and marks every response with X-Sandbox: true. The local part drives the verdict so you can test each branch: valid@, invalid@, catch-all@, disposable@, role@, unknown@ and pending@ pin a result (pending@ yields reason verification_pending, the deferred-batch outcome to retry later); ratelimit@ returns 429 and servererror@ returns 503 so you can exercise error handling. On the async jobs endpoint (POST /v1/verify/jobs), put async@ or slowjob@ in the batch and the sandbox reproduces the real submit-poll-complete lifecycle: the submit returns processing and the job completes after a few seconds, so you can build and test your polling loop before going live; without it, sandbox jobs complete immediately. Any other address maps to a stable result. On POST /v1/impersonation/analyze the sandbox runs the real scoring without our domain records, so domain age, blocklist and DNSBL reasons never appear. Live keys start with es_live_.  Provider accounts: a key of a provider account can work in one of your customer accounts. Send the X-Client-Id header with the numeric id of that customer account, and the call runs in it: usage is booked to that account, the way it is when you work in that account in the dashboard, and jobs and results are stored there. Poll a job with the same header you submitted it with. Without the header the call works in the provider account. The id is in the ID column of your customer list under Customers (/admin/my/clients), and next to the name on each customer\'s page, each with a copy button. An id your key cannot reach returns 404 client_not_found, the same answer as an id that does not exist. On a key of any other account the header returns 400 client_id_not_allowed. Full reference at https://www.hostsherlock.com/api/docs
+ * Verify one email address or a batch over HTTPS with an API key. Authenticate with the X-API-Key header. The API is open to every account with a confirmed email address, on the free plan too. Two balances apply. Standard verify draws on your monthly validations (unlimited on a paid plan), reported in the X-Validations-Remaining header. Deep verify of the hard cases (catch-all and unknown addresses) draws probe credits, reported in the X-Probe-Credits-Remaining header. The earlier header names X-Verify-Free-Remaining and X-Credits-Remaining are still sent as aliases with the same values.  Sandbox: a key that starts with es_test_ runs in sandbox mode. It returns deterministic fixtured data on the same endpoints and response shape, never spends credits, and marks every response with X-Sandbox: true. The local part drives the verdict so you can test each branch: valid@, invalid@, catch-all@, disposable@, role@, unknown@ and pending@ pin a result (pending@ yields reason verification_pending, the deferred-batch outcome to retry later); ratelimit@ returns 429 and servererror@ returns 503 so you can exercise error handling. On the async jobs endpoint (POST /v1/verify/jobs), put async@ or slowjob@ in the batch and the sandbox reproduces the real submit-poll-complete lifecycle: the submit returns processing and the job completes after a few seconds, so you can build and test your polling loop before going live; without it, sandbox jobs complete immediately. Any other address maps to a stable result. On POST /v1/impersonation/analyze the sandbox runs the real scoring without our domain records, so domain age, blocklist and DNSBL reasons never appear. Live keys start with es_live_.  Provider accounts: a key of a provider account can work in one of your customer accounts. Send the X-Client-Id header with the numeric id of that customer account, and the call runs in it: usage is booked to that account, the way it is when you work in that account in the dashboard, and jobs and results are stored there. Poll a job with the same header you submitted it with. Without the header the call works in the provider account. The two DMARC setup calls need the header, because a provider account watches no domains itself, and return 400 client_id_required without it. The id is in the ID column of your customer list under Customers (/admin/my/clients), and next to the name on each customer\'s page, each with a copy button. An id your key cannot reach returns 404 client_not_found, the same answer as an id that does not exist. On a key of any other account the header returns 400 client_id_not_allowed. Full reference at https://www.hostsherlock.com/api/docs
  *
  * The version of the OpenAPI document: 1.0.0
  * 
@@ -104,8 +104,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports. A report we have stored can take up to 5 minutes to show here.
-     * Totals of a domain\'s DMARC reports over 7 or 30 days. Free: consumes no credits.
+     * Totals of a domain\'s DMARC reports over 7 or 30 days. Needs your account\'s report address in the domain\'s DMARC record. A report we have stored can take up to 5 minutes to show here.
+     * Read a DMARC summary
      */
     async getDmarcSummaryRaw(requestParameters: GetDmarcSummaryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<DmarcSummaryResource>> {
         const requestOptions = await this.getDmarcSummaryRequestOpts(requestParameters);
@@ -115,8 +115,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports. A report we have stored can take up to 5 minutes to show here.
-     * Totals of a domain\'s DMARC reports over 7 or 30 days. Free: consumes no credits.
+     * Totals of a domain\'s DMARC reports over 7 or 30 days. Needs your account\'s report address in the domain\'s DMARC record. A report we have stored can take up to 5 minutes to show here.
+     * Read a DMARC summary
      */
     async getDmarcSummary(requestParameters: GetDmarcSummaryRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<DmarcSummaryResource> {
         const response = await this.getDmarcSummaryRaw(requestParameters, initOverrides);
@@ -155,8 +155,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. ready_for_next_policy is the dashboard\'s readiness verdict: true only while reports keep arriving, enough mail has been observed, and no source that authenticates for the domain falls short of DMARC over the last 30 days.
-     * What to change next on a domain you own: the dashboard\'s steps from monitoring to p=reject, the sources that still fail DMARC with the repair for each, and the Fix Guide\'s open findings. Free: consumes no credits.
+     * What to change next on a domain you own: the dashboard\'s steps from monitoring to p=reject, the sources that still fail DMARC with the repair for each, and the Fix Guide\'s open findings. ready_for_next_policy is the dashboard\'s readiness verdict: true only while reports keep arriving, enough mail has been observed, and no source that authenticates for the domain falls short of DMARC over the last 30 days.
+     * Read a domain\'s next steps
      */
     async getDomainNextStepsRaw(requestParameters: GetDomainNextStepsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<NextStepsResource>> {
         const requestOptions = await this.getDomainNextStepsRequestOpts(requestParameters);
@@ -166,8 +166,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. ready_for_next_policy is the dashboard\'s readiness verdict: true only while reports keep arriving, enough mail has been observed, and no source that authenticates for the domain falls short of DMARC over the last 30 days.
-     * What to change next on a domain you own: the dashboard\'s steps from monitoring to p=reject, the sources that still fail DMARC with the repair for each, and the Fix Guide\'s open findings. Free: consumes no credits.
+     * What to change next on a domain you own: the dashboard\'s steps from monitoring to p=reject, the sources that still fail DMARC with the repair for each, and the Fix Guide\'s open findings. ready_for_next_policy is the dashboard\'s readiness verdict: true only while reports keep arriving, enough mail has been observed, and no source that authenticates for the domain falls short of DMARC over the last 30 days.
+     * Read a domain\'s next steps
      */
     async getDomainNextSteps(requestParameters: GetDomainNextStepsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<NextStepsResource> {
         const response = await this.getDomainNextStepsRaw(requestParameters, initOverrides);
@@ -226,8 +226,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports.
-     * A domain\'s DMARC aggregate reports, newest first. Without Monitor Premium the list reaches back 30 days. Free: consumes no credits.
+     * A domain\'s DMARC aggregate reports, newest first. Without Monitor Premium the list reaches back 30 days.
+     * List DMARC reports
      */
     async listDmarcReportsRaw(requestParameters: ListDmarcReportsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListDmarcReports200Response>> {
         const requestOptions = await this.listDmarcReportsRequestOpts(requestParameters);
@@ -237,8 +237,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports.
-     * A domain\'s DMARC aggregate reports, newest first. Without Monitor Premium the list reaches back 30 days. Free: consumes no credits.
+     * A domain\'s DMARC aggregate reports, newest first. Without Monitor Premium the list reaches back 30 days.
+     * List DMARC reports
      */
     async listDmarcReports(requestParameters: ListDmarcReportsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListDmarcReports200Response> {
         const response = await this.listDmarcReportsRaw(requestParameters, initOverrides);
@@ -297,8 +297,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports. A report we have stored can take up to 5 minutes to show here.
-     * The rows of the dashboard\'s senders table, in its order: each row ranks by the volume of its largest address. SPF and DKIM detail needs Monitor Premium. Free: consumes no credits.
+     * The rows of the dashboard\'s senders table, in its order: each row ranks by the volume of its largest address. SPF and DKIM detail needs Monitor Premium.
+     * List DMARC sources
      */
     async listDmarcSourcesRaw(requestParameters: ListDmarcSourcesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListDmarcSources200Response>> {
         const requestOptions = await this.listDmarcSourcesRequestOpts(requestParameters);
@@ -308,8 +308,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s DMARC record. Watching a domain does not unlock its reports. A report we have stored can take up to 5 minutes to show here.
-     * The rows of the dashboard\'s senders table, in its order: each row ranks by the volume of its largest address. SPF and DKIM detail needs Monitor Premium. Free: consumes no credits.
+     * The rows of the dashboard\'s senders table, in its order: each row ranks by the volume of its largest address. SPF and DKIM detail needs Monitor Premium.
+     * List DMARC sources
      */
     async listDmarcSources(requestParameters: ListDmarcSourcesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListDmarcSources200Response> {
         const response = await this.listDmarcSourcesRaw(requestParameters, initOverrides);
@@ -356,7 +356,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The timeline of a domain you watch: DNS, record and mail changes, newest first. Without Monitor Premium it reaches back 30 days. Free: consumes no credits.
+     * The timeline of a domain you watch: DNS, record and mail changes, newest first. Without Monitor Premium it reaches back 30 days.
+     * List domain changes
      */
     async listDomainChangesRaw(requestParameters: ListDomainChangesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListDomainChanges200Response>> {
         const requestOptions = await this.listDomainChangesRequestOpts(requestParameters);
@@ -366,7 +367,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The timeline of a domain you watch: DNS, record and mail changes, newest first. Without Monitor Premium it reaches back 30 days. Free: consumes no credits.
+     * The timeline of a domain you watch: DNS, record and mail changes, newest first. Without Monitor Premium it reaches back 30 days.
+     * List domain changes
      */
     async listDomainChanges(requestParameters: ListDomainChangesRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListDomainChanges200Response> {
         const response = await this.listDomainChangesRaw(requestParameters, initOverrides);
@@ -417,8 +419,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s TLS-RPT record. Watching a domain does not unlock its reports.
-     * The TLS-RPT reports your account received for a domain, newest first. Free: consumes no credits.
+     * The TLS-RPT reports your account received for a domain, newest first. Needs your account\'s report address in the domain\'s TLS-RPT record.
+     * List TLS-RPT reports
      */
     async listTlsRptReportsRaw(requestParameters: ListTlsRptReportsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ListTlsRptReports200Response>> {
         const requestOptions = await this.listTlsRptReportsRequestOpts(requestParameters);
@@ -428,8 +430,8 @@ export class DomainReportsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Needs your account\'s report address in the domain\'s TLS-RPT record. Watching a domain does not unlock its reports.
-     * The TLS-RPT reports your account received for a domain, newest first. Free: consumes no credits.
+     * The TLS-RPT reports your account received for a domain, newest first. Needs your account\'s report address in the domain\'s TLS-RPT record.
+     * List TLS-RPT reports
      */
     async listTlsRptReports(requestParameters: ListTlsRptReportsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ListTlsRptReports200Response> {
         const response = await this.listTlsRptReportsRaw(requestParameters, initOverrides);

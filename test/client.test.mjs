@@ -247,6 +247,18 @@ test('guard.recordEvents posts the events array', async () => {
   assert.equal(captured.events[0].verdict, 'disposable');
 });
 
+test('calls api.hostsherlock.com by default (EM-5698)', async () => {
+  let url;
+  const es = new Emailsherlock('k', {
+    fetch: async (u) => {
+      url = String(u);
+      return new Response(null, { status: 202 });
+    },
+  });
+  await es.guard.recordEvents([]);
+  assert.equal(url, 'https://api.hostsherlock.com/v1/guard/events');
+});
+
 test('snake_case wire fields survive on single + batch results (no camelCase rename)', async () => {
   // Regression guard (EM-951): the generated models keep the wire property
   // names (modelPropertyNaming: original). A camelCase rename would make the

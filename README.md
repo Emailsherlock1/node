@@ -301,12 +301,16 @@ Three errors are specific to this header, and `err.code` holds the server code:
 ```js
 new Emailsherlock({
   apiKey: process.env.ES_KEY,
-  baseUrl: 'https://api.emailsherlock.com', // default
+  baseUrl: 'https://api.hostsherlock.com', // default
   timeoutMs: 30000,                          // default
   fetch: customFetch,                        // optional injection
   clientId: 123,                             // optional, provider keys only
 });
 ```
+
+## API host
+
+The client calls `https://api.hostsherlock.com` since version 0.8.0. Earlier versions call `https://api.emailsherlock.com`, the API's previous host name. It keeps working until a date we announce separately, so update the SDK before then.
 
 ## License
 
